@@ -1,0 +1,51 @@
+import { getSupabaseClient } from '@/lib/api';
+import type { Transaction, TransactionDraft } from '@/types/finance';
+import type { CloudSaveInput, CloudTransactionRow } from '@/types/cloud';
+
+const TABLE = 'finance_transactions';
+function mapRow(row: CloudTransactionRow): Transaction {
+  return { id: row.id, description: row.description, amount: Number(row.amount), type: row.type, category: row.category, date: row.date, account: row.account, paid: row.paid, recurring: row.recurring, order: row.sort_order ?? undefined, updatedAt: row.updated_at };
+}
+function toRow(userId: string, id: string, draft: TransactionDraft) {
+  return { user_id: userId, id, description: draft.description, amount: draft.amount, type: draft.type, category: draft.category, date: draft.date, account: draft.account, paid: !!draft.paid, recurring: !!draft.recurring, sort_order: draft.order ?? null };
+}
+export async function fetchTransactions(userId: string): Promise<Transaction[]> {
+  const supabase = getSupabaseClient();
+  const transactions: Transaction[] = [];
+  for (let start = 0; ; start += 500) {
+    const { data, error } = await supabase.from(TABLE).select('*').eq('user_id', userId).order('id').range(start, start + 499);
+    if (error) throw error;
+    const rows = data as CloudTransactionRow[];
+    transactions.push(...rows.map(mapRow));
+    if (rows.length < 500) break;
+  }
+  return transactions;
+}
+export async function saveTransaction(userId: string, { draft, id, version }: CloudSaveInput) {
+  const supabase = getSupabaseClient();
+  const row = toRow(userId, id || crypto.randomUUID(), draft);
+  const operation = id
+    ? supabase.from(TABLE).update(row).eq('user_id', userId).eq('id', id).eq('updated_at', version || '')
+    : supabase.from(TABLE).insert(row);
+  const { data, error } = await operation.select('*');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Este lançamento mudou em outro dispositivo. Atualize os dados e reabra a edição.');
+  return mapRow(data[0] as CloudTransactionRow);
+}
+export async function deleteTransaction(userId: string, transaction: Transaction) {
+  const supabase = getSupabaseClient();
+  const { data, error } = await supabase.from(TABLE).delete().eq('user_id', userId).eq('id', transaction.id).eq('updated_at', transaction.updatedAt || '').select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Este lançamento mudou em outro dispositivo. Atualize os dados antes de excluir.');
+}
+export async function importTransactions(userId: string, transactions: Transaction[]) {
+  const supabase = getSupabaseClient();
+  const rows = transactions.map(transaction => toRow(userId, transaction.id, transaction));
+  let imported = 0;
+  for (let start = 0; start < rows.length; start += 100) {
+    const { data, error } = await supabase.from(TABLE).upsert(rows.slice(start, start + 100), { onConflict: 'user_id,id', ignoreDuplicates: true }).select('id');
+    if (error) throw error;
+    imported += data?.length || 0;
+  }
+  return imported;
+}
