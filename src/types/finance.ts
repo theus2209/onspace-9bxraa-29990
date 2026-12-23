@@ -1,4 +1,5 @@
 import type { Recurrence } from '@/types/recurrence';
+import type { CategoryDraft } from '@/types/category';
 
 export type TransactionType = 'income' | 'expense';
 export interface Transaction {
@@ -18,7 +19,7 @@ export interface Transaction {
   recurrenceEnd?: string;
   recurrenceExcluded?: boolean;
 }
-export interface FinanceData { transactions: Transaction[]; isDemo: boolean; recurrences?: Recurrence[] }
+export interface FinanceData { transactions: Transaction[]; isDemo: boolean; recurrences?: Recurrence[]; categories?: CategoryDraft[] }
 export interface TransactionDraft extends Omit<Transaction, 'id' | 'updatedAt'> { stopFuture?: boolean }
 export interface ChartPoint { day: string; income: number; expense: number }
 export interface CategoryTotal { name: string; amount: number; percent: number; color: string }

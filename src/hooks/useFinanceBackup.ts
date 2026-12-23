@@ -6,10 +6,10 @@ import { loadFinance } from '@/lib/storage';
 import type { FinanceData } from '@/types/finance';
 
 export function useFinanceBackup() {
-  const { data, restore, storageReady } = useFinance();
+  const { data, restore, storageReady, categoriesReady, categorySaving } = useFinance();
   const [pending, setPending] = useState<FinanceData | null>(null);
   const [importing, setImporting] = useState(false);
-  const exportBackup = useCallback(() => { if (!storageReady) return; downloadBackup(data); toast.success('Backup JSON preparado para download.'); }, [data, storageReady]);
+  const exportBackup = useCallback(() => { if (!storageReady) return; if (!categoriesReady || categorySaving) { toast.info('Aguarde a atualização das categorias para exportar um backup completo.'); return; } downloadBackup(data); toast.success('Backup JSON preparado para download.'); }, [data, storageReady, categoriesReady, categorySaving]);
   const importBackup = useCallback((file: File) => {
     if (!storageReady) return;
     setImporting(true);

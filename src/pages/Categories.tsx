@@ -1,20 +1,36 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Tag } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Plus, Tag } from 'lucide-react';
 import { useFinance } from '@/components/features/FinanceProvider';
-import CategoryIcon from '@/components/features/CategoryIcon';
+import CategoryList from '@/components/features/CategoryList';
+import CategorySyncStatus from '@/components/features/CategorySyncStatus';
+import CategoryCreateForm from '@/components/forms/CategoryCreateForm';
 import BackupPanel from '@/components/features/BackupPanel';
-import { CATEGORIES } from '@/constants/finance';
 import { currency } from '@/lib/finance';
 
 export default function Categories() {
-  const { expenses } = useFinance();
-  const grouped = useMemo(() => CATEGORIES.expense.map(name => { const entries = expenses.filter(t => t.category === name); return { name, amount: entries.reduce((sum, t) => sum + t.amount, 0), count: entries.length }; }), [expenses]);
-  const total = grouped.reduce((sum, category) => sum + category.amount, 0);
+  const { monthly, categoryOptions, categoriesReady, categorySaving } = useFinance();
+  const [params, setParams] = useSearchParams();
+  const [open, setOpen] = useState(false);
+  const type = params.get('tipo') === 'income' ? 'income' : 'expense';
+  const entries = useMemo(() => monthly.filter(t => t.type === type), [monthly, type]);
+  const grouped = useMemo(() => categoryOptions[type].map(name => { const items = entries.filter(t => t.category === name); return { name, amount: items.reduce((sum, t) => sum + t.amount, 0), count: items.length }; }), [entries, categoryOptions, type]);
+  const total = entries.reduce((sum, transaction) => sum + transaction.amount, 0);
   return <div className="mx-auto max-w-[960px]">
-    <section className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h1 className="text-2xl font-semibold tracking-tight">Despesas por categoria</h1><p className="mt-2 text-muted-foreground">Veja onde seu dinheiro está sendo utilizado no mês.</p></div><div><p className="text-sm text-muted-foreground">Total de despesas</p><p className="display text-3xl font-bold text-primary">{currency(total)}</p></div></section>
-    <div className="grid items-start gap-6 lg:grid-cols-[1.8fr_1fr]"><section className="panel overflow-hidden" aria-label="Categorias de despesas"><ul>{grouped.map(category => <li key={category.name} className="flex items-center gap-3 border-b border-border p-4 last:border-0"><CategoryIcon category={category.name} /><div className="min-w-0 flex-1"><h2 className="text-base font-semibold">{category.name}</h2><p className="text-sm text-muted-foreground">{category.count} {category.count === 1 ? 'despesa' : 'despesas'} · {total ? Math.round(category.amount / total * 100) : 0}% do total</p></div><strong className="text-base tabular-nums text-foreground">{currency(category.amount)}</strong><Link className="icon-button" to={`/?categoria=${encodeURIComponent(category.name)}`} aria-label={`Ver despesas de ${category.name}`}><ArrowRight size={18} /></Link></li>)}</ul></section>
-    <aside className="panel p-5"><Tag size={24} className="text-primary" /><h2 className="mt-4 text-lg font-semibold">Cada gasto em seu lugar</h2><p className="mt-3 leading-relaxed text-muted-foreground">Escolha uma categoria ao registrar uma despesa. Os valores incluem todos os gastos do mês, mesmo os que ainda não foram pagos.</p><Link to="/receitas" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:opacity-70">Consultar receitas do mês<ArrowRight size={16} /></Link></aside></div>
+    <section className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div><h1 className="text-2xl font-semibold tracking-tight">Categorias</h1><p className="mt-2 text-muted-foreground">Organize suas receitas e despesas com categorias da sua conta.</p></div>
+      <button type="button" className="primary-button" disabled={!categoriesReady || categorySaving} onClick={() => setOpen(true)}><Plus size={18} />Nova categoria</button>
+    </section>
+    <CategorySyncStatus />
+    <section className="mb-5 flex flex-wrap items-end justify-between gap-4" aria-label="Resumo por categoria">
+      <div role="group" aria-label="Tipo de categorias" className="inline-flex gap-1 rounded-xl bg-muted p-1">{(['expense', 'income'] as const).map(value => <button key={value} type="button" aria-pressed={type === value} className={`min-h-11 rounded-lg px-4 text-base font-semibold ${type === value ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:bg-card hover:text-foreground'}`} onClick={() => setParams(current => { const next = new URLSearchParams(current); next.set('tipo', value); return next; })}>{value === 'expense' ? 'Despesas' : 'Receitas'}</button>)}</div>
+      <div><p className="text-sm text-muted-foreground">{type === 'expense' ? 'Total de despesas do mês' : 'Total de receitas do mês'}</p><p className="display text-3xl font-bold text-primary">{currency(total)}</p></div>
+    </section>
+    <div className="grid items-start gap-6 lg:grid-cols-[1.8fr_1fr]">
+      <CategoryList categories={grouped} total={total} type={type} />
+      <aside className="panel p-5"><Tag size={24} className="text-primary" aria-hidden="true" /><h2 className="mt-4 text-lg font-semibold">Cada lançamento em seu lugar</h2><p className="mt-3 leading-relaxed text-muted-foreground">Use “Nova categoria” para cadastrar uma opção de despesa ou receita. Ela aparecerá nos lançamentos e nos filtros, mesmo quando ainda não tiver valores no mês.</p><p className="mt-3 text-sm leading-relaxed text-muted-foreground">As categorias padrão continuam disponíveis. Os totais incluem todos os lançamentos do mês, pagos ou não.</p><Link to={type === 'expense' ? '/' : '/receitas'} className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:opacity-70">{type === 'expense' ? 'Consultar despesas do mês' : 'Consultar receitas do mês'}<ArrowRight size={16} /></Link></aside>
+    </div>
     <BackupPanel />
+    {open && <CategoryCreateForm initialType={type} onClose={() => setOpen(false)} />}
   </div>;
 }

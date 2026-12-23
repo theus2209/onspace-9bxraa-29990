@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/features/AuthProvider';
 import { useCloudFinance } from '@/hooks/useCloudFinance';
+import { useFinanceCategories } from '@/hooks/useFinanceCategories';
+import { importCategories } from '@/lib/cloudCategories';
 import { deleteTransaction, importTransactions, saveTransaction } from '@/lib/cloudFinance';
 import { reorderTransactions } from '@/lib/cloudReorder';
 import { importRecurrences } from '@/lib/cloudRecurrences';
@@ -14,11 +16,12 @@ export function useFinanceStore() {
   const [month, setMonth] = useState(monthKey());
   const cloud = useCloudFinance(userId, month);
   const { run, storageReady, transactions } = cloud;
+  const categories = useFinanceCategories(userId, cloud.rawTransactions);
   const [newType, setNewType] = useState<TransactionType>('expense');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
-  const data = useMemo<FinanceData>(() => ({ transactions: cloud.rawTransactions, recurrences: cloud.recurrences, isDemo: false }), [cloud.rawTransactions, cloud.recurrences]);
+  const data = useMemo<FinanceData>(() => ({ transactions: cloud.rawTransactions, recurrences: cloud.recurrences, categories: categories.customCategories.map(({ name, type }) => ({ name, type })), isDemo: false }), [cloud.rawTransactions, cloud.recurrences, categories.customCategories]);
   const monthly = useMemo(() => transactions.filter(transaction => transaction.date.startsWith(month)), [transactions, month]);
   const expenses = useMemo(() => orderedExpenses(monthly), [monthly]);
   const openNew = useCallback((type: TransactionType = 'expense') => { if (!storageReady) return; setNewType(type); setEditing(null); setFormOpen(true); }, [storageReady]);
@@ -46,9 +49,10 @@ export function useFinanceStore() {
   const restore = useCallback(async (backup: FinanceData) => {
     if (!storageReady) return false;
     let imported = 0;
-    const success = await run(async () => { await importRecurrences(userId, backup.recurrences || []); imported = await importTransactions(userId, backup.transactions); });
+    const success = await run(async () => { await importCategories(userId, backup.categories || []); await importRecurrences(userId, backup.recurrences || []); imported = await importTransactions(userId, backup.transactions); });
+    void categories.refreshCategories();
     if (success) { if (backup.transactions[0]) setMonth(backup.transactions[0].date.slice(0, 7)); toast.success(`${imported} lançamentos adicionados à nuvem. Registros já existentes foram preservados.`); }
     return success;
-  }, [storageReady, run, userId]);
-  return { ...cloud, data, month, setMonth, monthly, expenses, formOpen, setFormOpen, newType, editing, openNew, openEdit, save, deleteTarget, setDeleteTarget, remove, togglePaid, reorderExpense, restore };
+  }, [storageReady, run, userId, categories.refreshCategories]);
+  return { ...cloud, ...categories, data, month, setMonth, monthly, expenses, formOpen, setFormOpen, newType, editing, openNew, openEdit, save, deleteTarget, setDeleteTarget, remove, togglePaid, reorderExpense, restore };
 }
