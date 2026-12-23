@@ -1,8 +1,7 @@
-import { Outlet } from 'react-router-dom';
 import { useAuth } from '@/components/features/AuthProvider';
 import FinanceProvider from '@/components/features/FinanceProvider';
 import FinanceDialogs from '@/components/features/FinanceDialogs';
-import CloudSyncStatus from '@/components/features/CloudSyncStatus';
+import FinanceContent from '@/components/features/FinanceContent';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 
@@ -14,7 +13,7 @@ export default function FinanceLayout() {
     <div className="min-h-screen min-w-0 lg:pl-[218px]">
       <Header />
       <main id="main-content" className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:py-7" tabIndex={-1}>
-        <CloudSyncStatus /><Outlet />
+        <FinanceContent />
       </main>
     </div>
     <FinanceDialogs />

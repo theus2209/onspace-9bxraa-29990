@@ -27,5 +27,5 @@ export function useCloudFinance(userId: string, month: string) {
     return mutation.mutateAsync(action).then(() => true).catch(() => false).finally(() => { locked.current = false; });
   }, [mutation.mutateAsync, userId]);
   const transactions = useMemo(() => visibleTransactions(query.data?.transactions || []), [query.data]);
-  return { transactions, rawTransactions: query.data?.transactions || [], recurrences: query.data?.recurrences || [], hydrated: !query.isPending, storageReady: !!userId && !!query.data && !query.isError && !mutation.isPending, saving: mutation.isPending, saveFailed, syncError: query.isError, syncErrorMessage: query.isError ? cloudErrorMessage(query.error) : undefined, refreshing: query.isFetching, lastSynced: query.dataUpdatedAt, refresh: query.refetch, run };
+  return { transactions, rawTransactions: query.data?.transactions || [], recurrences: query.data?.recurrences || [], hydrated: !!query.data, storageReady: !!userId && !!query.data && !query.isError && !mutation.isPending, saving: mutation.isPending, saveFailed, syncError: query.isError, syncErrorMessage: query.isError ? cloudErrorMessage(query.error) : undefined, refreshing: query.isFetching, lastSynced: query.dataUpdatedAt, refresh: query.refetch, run };
 }
