@@ -4,7 +4,7 @@ import type { Transaction } from '@/types/finance';
 
 interface ExpenseListProps { transactions: Transaction[]; allExpenses: Transaction[]; filtered: boolean }
 export default function ExpenseList({ transactions, allExpenses, filtered }: ExpenseListProps) {
-  return transactions.length ? <ul aria-label="Despesas do mês" className="space-y-3">{transactions.map(transaction => {
+  return transactions.length ? <ul aria-label="Despesas do mês" className="space-y-2">{transactions.map(transaction => {
     const index = allExpenses.findIndex(expense => expense.id === transaction.id);
     return <ExpenseRow key={transaction.id} transaction={transaction} previousId={allExpenses[index - 1]?.id} nextId={allExpenses[index + 1]?.id} />;
   })}</ul> : <section className="panel flex min-h-52 flex-col items-center justify-center gap-3 p-6 text-center">
