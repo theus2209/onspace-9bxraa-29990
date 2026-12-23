@@ -5,7 +5,6 @@ import { useCloudFinance } from '@/hooks/useCloudFinance';
 import { useFinanceCategories } from '@/hooks/useFinanceCategories';
 import { importCategories } from '@/lib/cloudCategories';
 import { deleteTransaction, importTransactions, saveTransaction } from '@/lib/cloudFinance';
-import { reorderTransactions } from '@/lib/cloudReorder';
 import { importRecurrences } from '@/lib/cloudRecurrences';
 import { monthKey, orderedExpenses } from '@/lib/finance';
 import type { FinanceData, Transaction, TransactionDraft, TransactionType } from '@/types/finance';
@@ -42,10 +41,6 @@ export function useFinanceStore() {
     const success = await run(async () => { await saveTransaction(userId, { id, version: transaction.updatedAt, draft: { ...transaction, paid: !transaction.paid } }); });
     if (success) toast.success('Pagamento atualizado na nuvem.');
   }, [transactions, storageReady, run, userId]);
-  const reorderExpense = useCallback(async (id: string, targetId: string) => {
-    if (!storageReady) return;
-    await run(() => reorderTransactions(expenses, id, targetId));
-  }, [storageReady, run, expenses]);
   const restore = useCallback(async (backup: FinanceData) => {
     if (!storageReady) return false;
     let imported = 0;
@@ -54,5 +49,5 @@ export function useFinanceStore() {
     if (success) { if (backup.transactions[0]) setMonth(backup.transactions[0].date.slice(0, 7)); toast.success(`${imported} lançamentos adicionados à nuvem. Registros já existentes foram preservados.`); }
     return success;
   }, [storageReady, run, userId, categories.refreshCategories]);
-  return { ...cloud, ...categories, data, month, setMonth, monthly, expenses, formOpen, setFormOpen, newType, editing, openNew, openEdit, save, deleteTarget, setDeleteTarget, remove, togglePaid, reorderExpense, restore };
+  return { ...cloud, ...categories, data, month, setMonth, monthly, expenses, formOpen, setFormOpen, newType, editing, openNew, openEdit, save, deleteTarget, setDeleteTarget, remove, togglePaid, restore };
 }

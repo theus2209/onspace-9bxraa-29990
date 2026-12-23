@@ -14,6 +14,8 @@ export interface Transaction {
   recurring?: boolean;
   order?: number;
   updatedAt?: string;
+  createdAt?: string;
+  recurrenceCreatedAt?: string;
   recurrenceId?: string;
   recurrenceMonth?: string;
   recurrenceEnd?: string;

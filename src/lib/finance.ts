@@ -29,7 +29,12 @@ export function chartData(transactions: Transaction[], month: string): ChartPoin
   });
 }
 export function orderedExpenses(transactions: Transaction[]) {
-  return transactions.filter(t => t.type === 'expense').sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER) || b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  const creationTime = (transaction: Transaction) => {
+    const timestamp = Date.parse(transaction.recurrenceCreatedAt ?? transaction.createdAt ?? '');
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  };
+  // Vencimento, pagamento e edição não alteram a posição; a série usa a criação original.
+  return transactions.filter(t => t.type === 'expense').sort((a, b) => creationTime(a) - creationTime(b) || (a.recurrenceId ?? a.id).localeCompare(b.recurrenceId ?? b.id));
 }
 export function exportCsv(transactions: Transaction[]) {
   const cell = (value: string | number) => `"${String(value).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`;

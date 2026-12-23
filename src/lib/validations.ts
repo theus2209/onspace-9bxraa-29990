@@ -18,7 +18,7 @@ export const storedFinanceSchema = z.object({
   isDemo: z.boolean(),
   categories: z.array(categorySchema).optional(),
   recurrences: z.array(recurrenceSchema).optional(),
-  transactions: z.array(transactionSchema.and(z.object({ id: z.string().min(1), order: z.number().finite().optional(), recurrenceId: z.string().min(1).optional(), recurrenceMonth: recurrenceMonthSchema.optional(), recurrenceEnd: recurrenceMonthSchema.optional(), recurrenceExcluded: z.boolean().optional() }))),
+  transactions: z.array(transactionSchema.and(z.object({ id: z.string().min(1), order: z.number().finite().optional(), createdAt: z.string().datetime({ offset: true }).optional(), recurrenceId: z.string().min(1).optional(), recurrenceMonth: recurrenceMonthSchema.optional(), recurrenceEnd: recurrenceMonthSchema.optional(), recurrenceExcluded: z.boolean().optional() }))),
 }).refine(data => new Set(data.transactions.map(t => t.id)).size === data.transactions.length, {
   message: 'O arquivo contém lançamentos duplicados.',
 }).refine(data => data.transactions.every(t => !t.recurrenceId || (t.recurrenceMonth && data.recurrences?.some(r => r.id === t.recurrenceId))), { message: 'O arquivo não contém os modelos das despesas fixas.' }).refine(data => new Set((data.recurrences || []).map(r => r.id)).size === (data.recurrences || []).length, { message: 'O arquivo contém repetições duplicadas.' });

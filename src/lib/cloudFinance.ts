@@ -6,7 +6,7 @@ import type { CloudFinanceData } from '@/types/recurrence';
 
 const TABLE = 'finance_transactions';
 function mapRow(row: CloudTransactionRow): Transaction {
-  return { id: row.id, description: row.description, amount: Number(row.amount), type: row.type, category: row.category, date: row.date, account: row.account, paid: row.paid, recurring: row.recurring, order: row.sort_order ?? undefined, updatedAt: row.updated_at, recurrenceId: row.recurrence_id ?? undefined, recurrenceMonth: row.recurrence_month?.slice(0, 7), recurrenceExcluded: row.recurrence_excluded };
+  return { id: row.id, description: row.description, amount: Number(row.amount), type: row.type, category: row.category, date: row.date, account: row.account, paid: row.paid, recurring: row.recurring, order: row.sort_order ?? undefined, updatedAt: row.updated_at, createdAt: row.created_at, recurrenceId: row.recurrence_id ?? undefined, recurrenceMonth: row.recurrence_month?.slice(0, 7), recurrenceExcluded: row.recurrence_excluded };
 }
 function toRow(userId: string, id: string, draft: TransactionDraft) {
   return { user_id: userId, id, description: draft.description, amount: draft.amount, type: draft.type, category: draft.category, date: draft.date, account: draft.account, paid: !!draft.paid, recurring: !!draft.recurring, sort_order: draft.order ?? null };
@@ -18,13 +18,18 @@ export async function fetchTransactions(userId: string, month: string): Promise<
   const supabase = getSupabaseClient();
   const transactions: Transaction[] = [];
   for (let start = 0; ; start += 500) {
-    const { data, error } = await supabase.from(TABLE).select('*').eq('user_id', userId).order('id').range(start, start + 499);
+    const { data, error } = await supabase.from(TABLE).select('*').eq('user_id', userId).order('created_at', { ascending: true }).order('id', { ascending: true }).range(start, start + 499);
     if (error) throw error;
     const rows = data as CloudTransactionRow[];
     transactions.push(...rows.map(mapRow));
     if (rows.length < 500) break;
   }
-  return { transactions: transactions.map(t => ({ ...t, recurrenceEnd: t.recurrenceId ? recurrenceMap.get(t.recurrenceId)?.endMonth : undefined })), recurrences };
+  // O registro original determina a posição da série, mesmo quando está excluído de um mês.
+  const originals = new Map(transactions.map(t => [t.id, t]));
+  return { transactions: transactions.map(t => {
+    const recurrence = t.recurrenceId ? recurrenceMap.get(t.recurrenceId) : undefined;
+    return { ...t, recurrenceEnd: recurrence?.endMonth, recurrenceCreatedAt: t.recurrenceId ? originals.get(t.recurrenceId)?.createdAt ?? recurrence?.createdAt : undefined };
+  }), recurrences };
 }
 export async function saveTransaction(userId: string, { draft, id, version }: CloudSaveInput) {
   const supabase = getSupabaseClient();
@@ -40,7 +45,7 @@ export async function deleteTransaction(userId: string, transaction: Transaction
 }
 export async function importTransactions(userId: string, transactions: Transaction[]) {
   const supabase = getSupabaseClient();
-  const rows = transactions.map(transaction => ({ ...toRow(userId, transaction.id, transaction), recurrence_id: transaction.recurrenceId ?? null, recurrence_month: transaction.recurrenceMonth ? `${transaction.recurrenceMonth}-01` : null, recurrence_excluded: !!transaction.recurrenceExcluded }));
+  const rows = transactions.map(transaction => ({ ...toRow(userId, transaction.id, transaction), ...(transaction.createdAt ? { created_at: transaction.createdAt } : {}), recurrence_id: transaction.recurrenceId ?? null, recurrence_month: transaction.recurrenceMonth ? `${transaction.recurrenceMonth}-01` : null, recurrence_excluded: !!transaction.recurrenceExcluded }));
   let imported = 0;
   for (let start = 0; start < rows.length; start += 100) {
     const { data, error } = await supabase.from(TABLE).upsert(rows.slice(start, start + 100), { onConflict: 'user_id,id', ignoreDuplicates: true }).select('id');

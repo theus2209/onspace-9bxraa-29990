@@ -18,7 +18,8 @@ export default function Transactions() {
     <ExpenseOverview />
     <ExpenseFilters search={search} category={category} status={status} recurring={recurring} onChange={changeFilter} onClear={() => setParams({}, { replace: true })} />
     {hasFilters && <p className="mb-3 text-sm text-muted-foreground" role="status">{filtered.length} de {expenses.length} despesas encontradas</p>}
-    {hydrated ? <ExpenseList transactions={filtered} allExpenses={expenses} filtered={hasFilters} /> : <div role="status" className="panel p-8 text-center text-muted-foreground">Carregando despesas…</div>}
+    <p className="mb-3 text-sm text-muted-foreground">Ordem de criação · mais antigas primeiro</p>
+    {hydrated ? <ExpenseList transactions={filtered} filtered={hasFilters} /> : <div role="status" className="panel p-8 text-center text-muted-foreground">Carregando despesas…</div>}
     <BackupPanel />
   </div>;
 }
