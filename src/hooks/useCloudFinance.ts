@@ -1,9 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { fetchTransactions } from '@/lib/cloudFinance';
+import { visibleTransactions } from '@/lib/cloudRecurrences';
 
-export function useCloudFinance(userId: string) {
+export function useCloudFinance(userId: string, month: string) {
   const queryClient = useQueryClient();
   const queryKey = ['finance-transactions', userId];
   const locked = useRef(false);
@@ -18,11 +19,12 @@ export function useCloudFinance(userId: string) {
       void queryClient.invalidateQueries({ queryKey });
     },
   });
-  const query = useQuery({ queryKey, queryFn: () => fetchTransactions(userId), enabled: !!userId, staleTime: 5000, refetchInterval: mutation.isPending ? false : 10000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, retry: 1 });
+  const query = useQuery({ queryKey: [...queryKey, month], queryFn: () => fetchTransactions(userId, month), enabled: !!userId, staleTime: 5000, refetchInterval: mutation.isPending ? false : 10000, refetchIntervalInBackground: false, refetchOnWindowFocus: true, retry: 1 });
   const run = useCallback(async (action: () => Promise<void>) => {
     if (locked.current || !userId) return false;
     locked.current = true; setSaveFailed(false);
     return mutation.mutateAsync(action).then(() => true).catch(() => false).finally(() => { locked.current = false; });
   }, [mutation.mutateAsync, userId]);
-  return { transactions: query.data || [], hydrated: !query.isPending, storageReady: !!userId && !!query.data && !query.isError && !mutation.isPending, saving: mutation.isPending, saveFailed, syncError: query.isError, refreshing: query.isFetching, lastSynced: query.dataUpdatedAt, refresh: query.refetch, run };
+  const transactions = useMemo(() => visibleTransactions(query.data?.transactions || []), [query.data]);
+  return { transactions, rawTransactions: query.data?.transactions || [], recurrences: query.data?.recurrences || [], hydrated: !query.isPending, storageReady: !!userId && !!query.data && !query.isError && !mutation.isPending, saving: mutation.isPending, saveFailed, syncError: query.isError, refreshing: query.isFetching, lastSynced: query.dataUpdatedAt, refresh: query.refetch, run };
 }
