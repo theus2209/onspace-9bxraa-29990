@@ -27,13 +27,13 @@ export function useFinanceStore() {
   const openEdit = useCallback((transaction: Transaction) => { if (!storageReady) return; setEditing(transaction); setFormOpen(true); }, [storageReady]);
   const save = useCallback(async (draft: TransactionDraft) => {
     if (!storageReady) return;
-    const success = await run(async () => { await saveTransaction(userId, { draft: { ...draft, order: draft.order ?? editing?.order }, id: editing?.id, version: editing?.updatedAt }); });
-    if (success) { setMonth(draft.date.slice(0, 7)); setFormOpen(false); toast.success(draft.stopFuture ? 'Repetição encerrada após este mês. Histórico preservado.' : editing ? 'Lançamento atualizado na nuvem.' : draft.recurring && draft.type === 'expense' ? 'Despesa fixa salva. A repetição mensal está ativa.' : 'Lançamento salvo na nuvem.'); }
+    const success = await run(async () => { await saveTransaction(userId, { draft: { ...draft, order: draft.order ?? editing?.order, installmentId: editing?.installmentId }, id: editing?.id, version: editing?.updatedAt }); });
+    if (success) { setMonth(draft.date.slice(0, 7)); setFormOpen(false); toast.success(!editing && draft.installments ? `${draft.installmentCount} parcelas salvas nos meses correspondentes.` : editing?.installmentId ? 'Parcela atualizada. As outras parcelas foram preservadas.' : draft.stopFuture ? 'Repetição encerrada após este mês. Histórico preservado.' : editing ? 'Lançamento atualizado na nuvem.' : draft.recurring && draft.type === 'expense' ? 'Despesa fixa salva. A repetição mensal está ativa.' : 'Lançamento salvo na nuvem.'); }
   }, [storageReady, run, userId, editing]);
   const remove = useCallback(async () => {
     if (!deleteTarget || !storageReady) return;
     const success = await run(() => deleteTransaction(userId, deleteTarget));
-    if (success) { setDeleteTarget(null); toast.success(deleteTarget.recurrenceId ? 'Despesa removida somente deste mês. A repetição continua.' : 'Lançamento excluído da sua conta.'); }
+    if (success) { setDeleteTarget(null); toast.success(deleteTarget.installmentId ? 'Parcela excluída. As outras parcelas foram preservadas.' : deleteTarget.recurrenceId ? 'Despesa removida somente deste mês. A repetição continua.' : 'Lançamento excluído da sua conta.'); }
   }, [deleteTarget, storageReady, run, userId]);
   const togglePaid = useCallback(async (id: string) => {
     const transaction = transactions.find(item => item.id === id);

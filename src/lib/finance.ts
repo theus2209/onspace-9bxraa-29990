@@ -30,15 +30,15 @@ export function chartData(transactions: Transaction[], month: string): ChartPoin
 }
 export function orderedExpenses(transactions: Transaction[]) {
   const creationTime = (transaction: Transaction) => {
-    const timestamp = Date.parse(transaction.recurrenceCreatedAt ?? transaction.createdAt ?? '');
+    const timestamp = Date.parse(transaction.installmentCreatedAt ?? transaction.recurrenceCreatedAt ?? transaction.createdAt ?? '');
     return Number.isFinite(timestamp) ? timestamp : 0;
   };
   // Vencimento, pagamento e edição não alteram a posição; a série usa a criação original.
-  return transactions.filter(t => t.type === 'expense').sort((a, b) => creationTime(a) - creationTime(b) || (a.recurrenceId ?? a.id).localeCompare(b.recurrenceId ?? b.id));
+  return transactions.filter(t => t.type === 'expense').sort((a, b) => creationTime(a) - creationTime(b) || (a.installmentId ?? a.recurrenceId ?? a.id).localeCompare(b.installmentId ?? b.recurrenceId ?? b.id) || (a.installmentNumber ?? 0) - (b.installmentNumber ?? 0));
 }
 export function exportCsv(transactions: Transaction[]) {
   const cell = (value: string | number) => `"${String(value).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`;
-  const rows = [['Data', 'Descrição', 'Tipo', 'Categoria', 'Conta', 'Valor'], ...transactions.map(t => [t.date, t.description, t.type === 'income' ? 'Receita' : 'Despesa', t.category, t.account, t.amount.toFixed(2).replace('.', ',')])];
+  const rows = [['Data', 'Descrição', 'Tipo', 'Categoria', 'Conta', 'Valor', 'Parcela'], ...transactions.map(t => [t.date, t.description, t.type === 'income' ? 'Receita' : 'Despesa', t.category, t.account, t.amount.toFixed(2).replace('.', ','), t.installmentId ? `${t.installmentNumber}/${t.installmentCount}` : ''])];
   const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(row => row.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
   const link = document.createElement('a'); link.href = url; link.download = 'clara-lancamentos.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
