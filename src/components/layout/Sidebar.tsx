@@ -1,10 +1,11 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { TrendingDown, TrendingUp, List, Tag } from 'lucide-react';
+import { TrendingDown, TrendingUp, List, Tag, Scale } from 'lucide-react';
 import AccountPanel from '@/components/layout/AccountPanel';
 
 const NAVIGATION = [
   { to: '/receitas', label: 'Receitas', icon: TrendingUp },
   { to: '/', label: 'Despesas', icon: List },
+  { to: '/balanco-mensal', label: 'Balanço mensal', icon: Scale },
   { to: '/categorias', label: 'Categorias', icon: Tag },
 ];
 export default function Sidebar() {

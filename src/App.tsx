@@ -11,6 +11,7 @@ import FinanceLayout from '@/components/layout/FinanceLayout';
 import NotFound from '@/pages/NotFound';
 
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const MonthlyBalance = lazy(() => import('@/pages/MonthlyBalance'));
 const Transactions = lazy(() => import('@/pages/Transactions'));
 const Reports = lazy(() => import('@/pages/Reports'));
 const DemoConsultation = lazy(() => import('@/pages/DemoConsultation'));
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/despesas" element={<Transactions />} />
             <Route path="/lancamentos" element={<Transactions />} />
             <Route path="/receitas" element={<Incomes />} />
+            <Route path="/balanco-mensal" element={<MonthlyBalance />} />
             <Route path="/regra" element={<Navigate to="/receitas" replace />} />
             <Route path="/categorias" element={<Categories />} />
             <Route path="/visao-geral" element={<Dashboard />} />
